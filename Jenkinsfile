@@ -192,6 +192,9 @@ if ! docker compose up -d --no-build --wait --remove-orphans; then
     exit 1
 fi
 
+# Refresh Nginx so it resolves the current backend container IPs
+docker compose up -d --no-deps --force-recreate nginx
+
 docker image prune -f
 echo "$IMAGE_TAG deployed at $(date -u +%FT%TZ)" >> releases.log
 REMOTE
