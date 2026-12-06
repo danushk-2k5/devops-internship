@@ -22,8 +22,8 @@ pipeline {
     environment {
         // Deployment settings: edit these values for your AWS account and EC2 host
         AWS_REGION         = 'ap-south-1'          // AWS region of the ECR repositories
-        AWS_ACCOUNT_ID     = ''                    // AWS account ID that owns the ECR repositories
-        EC2_HOST           = ''                    // Public IP or DNS name of the EC2 host
+        AWS_ACCOUNT_ID     = '181880305517'                    // AWS account ID that owns the ECR repositories
+        EC2_HOST           = '65.1.134.105'        // Public IP or DNS name of the EC2 host
         EC2_USER           = 'ubuntu'              // SSH user on the EC2 host
         SSH_CREDENTIALS_ID = 'ec2-ssh-key'         // Jenkins credential ID (SSH private key) for the EC2 host
         APP_PORT           = '8080'                // Host port Nginx is published on
@@ -131,9 +131,16 @@ pipeline {
         stage('Push to ECR') {
             when { expression { env.IS_DEPLOY_BRANCH == 'true' } }
             steps {
-                sh '''
-                    set -eu
-                    aws ecr get-login-password --region "$AWS_REGION" \
+                 withCredentials([usernamePassword(
+                  credentialsId: 'aws-ecr-push',
+                    usernameVariable: 'AWS_ACCESS_KEY_ID',
+                    passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                )]) {
+                    sh '''
+                        set -eu
+                        export AWS_DEFAULT_REGION="$AWS_REGION"
+
+                        aws ecr get-login-password --region "$AWS_REGION" \
                         | docker login --username AWS --password-stdin "$REGISTRY_HOST"
                     for svc in $SERVICES; do
                         docker push "${REGISTRY}$svc:$IMAGE_TAG"
@@ -142,7 +149,7 @@ pipeline {
                 '''
             }
         }
-
+     }
         stage('Deploy to EC2') {
             when { expression { env.IS_DEPLOY_BRANCH == 'true' } }
             steps {
@@ -225,4 +232,3 @@ REMOTE
             '''
         }
     }
-}
