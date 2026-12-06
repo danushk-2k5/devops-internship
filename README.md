@@ -155,3 +155,216 @@ docker compose up -d --no-build --wait
 ```
 
 Earlier tags are listed in `releases.log` and in the ECR repositories.
+
+
+----------------------------------------------------------------------------------------------------------------------------
+
+
+
+# Revamp DevOps Internship Project
+
+## Project Overview
+
+This project implements an automated DevOps deployment pipeline for a containerized application using AWS, Docker, Jenkins, Terraform, Prometheus and Grafana.
+
+The application consists of three backend services deployed using Docker Compose, with Nginx acting as a reverse proxy. Jenkins automates the build, testing, image publishing and deployment process. Prometheus and Grafana provide infrastructure monitoring and visualization.
+
+## Architecture
+
+```text
+                 Developer
+                     |
+                     v
+               GitHub Repository
+                     |
+                     v
+                Jenkins CI/CD
+                     |
+          +----------+----------+
+          |          |          |
+        Build       Test      Push Image
+                               to AWS ECR
+                                  |
+                                  v
+                              AWS EC2
+                                  |
+                            Docker Compose
+                                  |
+                   +--------------+--------------+
+                   |              |              |
+                 Nginx       User Service   Product Service
+                   |                           Order Service
+                   |
+              Application Access
+
+Monitoring:
+EC2 Host -> Node Exporter -> Prometheus -> Grafana
+```
+
+## Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Cloud Platform | AWS |
+| Infrastructure as Code | Terraform |
+| CI/CD | Jenkins |
+| Version Control | Git, GitHub |
+| Containerization | Docker |
+| Container Orchestration | Docker Compose |
+| Container Registry | AWS ECR |
+| Reverse Proxy | Nginx |
+| Monitoring | Prometheus |
+| Metrics Exporter | Node Exporter |
+| Visualization | Grafana |
+| Server OS | Ubuntu 24.04 |
+
+## Application Services
+
+The application is divided into three backend services:
+
+| Service | Container Port |
+|---|---:|
+| User Service | 3001 |
+| Product Service | 3002 |
+| Order Service | 3003 |
+
+Nginx acts as the reverse proxy and exposes the application through port `8080`.
+
+## AWS Infrastructure
+
+Terraform is used to provision the AWS infrastructure.
+
+Main components:
+- AWS EC2 instance
+- AWS Elastic Container Registry (ECR)
+- EC2 security group
+- IAM permissions for accessing ECR
+
+The deployment uses the AWS Mumbai region (`ap-south-1`).
+
+## CI/CD Pipeline
+
+Jenkins automates the deployment workflow.
+
+Pipeline stages:
+
+1. **Build** – Builds Docker images for the application services.
+2. **Tag** – Tags images for the container registry.
+3. **Test** – Starts the application services and performs verification checks.
+4. **Push to ECR** – Publishes Docker images to AWS ECR.
+5. **Deploy to EC2** – Connects to the EC2 server and deploys the updated containers.
+6. **Verify** – Checks the deployed application services.
+
+The deployment script also preserves the previous environment configuration and includes rollback handling if deployment fails.
+
+## Monitoring and Observability
+
+Prometheus, Node Exporter and Grafana are integrated into the deployment.
+
+### Node Exporter
+Collects host-level metrics such as:
+- CPU utilization
+- Memory utilization
+- Disk usage
+- Network traffic
+- System information
+
+### Prometheus
+- Scrapes Node Exporter metrics.
+- Monitors its own Prometheus metrics endpoint.
+- Uses a 15-second scrape interval.
+
+### Grafana
+- Connects to Prometheus as its data source.
+- Uses the Node Exporter Full dashboard (Dashboard ID: `1860`).
+- Displays CPU, memory, disk and network metrics.
+
+Prometheus and Grafana are bound to EC2 localhost interfaces and can be accessed remotely through SSH port forwarding.
+
+## Accessing Monitoring Dashboards
+
+Create SSH tunnels from your local Windows PowerShell terminal.
+
+**Grafana:**
+
+```powershell
+ssh -i "PATH_TO_KEY.pem" -L 3001:127.0.0.1:3000 ubuntu@EC2_PUBLIC_IP
+```
+
+Open:
+
+`http://localhost:3001`
+
+**Prometheus:**
+
+```powershell
+ssh -i "PATH_TO_KEY.pem" -L 9091:127.0.0.1:9090 ubuntu@EC2_PUBLIC_IP
+```
+
+Open:
+
+`http://localhost:9091/targets`
+
+Both SSH tunnel sessions must remain open while accessing their respective dashboards.
+
+## Running the Project
+
+Clone the repository:
+
+```bash
+git clone https://github.com/danushk-2k5/devops-internship.git
+cd devops-internship
+```
+
+Validate the Docker Compose configuration:
+
+```bash
+docker compose config --quiet
+```
+
+Start the application and monitoring services:
+
+```bash
+docker compose up -d
+```
+
+Check running containers:
+
+```bash
+docker ps
+```
+
+Stop the services:
+
+```bash
+docker compose down
+```
+
+## Verification and Testing
+
+The deployment was verified using:
+
+- Jenkins Build #8 showing SUCCESS.
+- Seven running Docker containers on EC2.
+- Application service health checks.
+- Prometheus targets showing UP.
+- Grafana dashboard displaying server metrics.
+
+## Project Evidence
+
+The following screenshots are preserved as project evidence:
+
+1. Jenkins pipeline successful build.
+2. EC2 Docker containers.
+3. Grafana monitoring dashboard.
+4. Prometheus target health showing both targets UP.
+
+## GitHub Repository
+
+[Revamp DevOps Internship Project](https://github.com/danushk-2k5/devops-internship)
+
+## Conclusion
+
+This project demonstrates an end-to-end DevOps workflow involving infrastructure provisioning, automated CI/CD, containerized application deployment, AWS ECR integration and server monitoring.
+
+It provides practical experience with cloud infrastructure, automation, deployment verification and monitoring using industry-relevant DevOps tools.
