@@ -17,3 +17,7 @@ npm-debug.log*
 *.tfplan
 
 .DS_Store
+
+# Local AWS CLI installation files
+aws/
+awscliv2.zip
