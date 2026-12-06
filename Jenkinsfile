@@ -108,7 +108,7 @@ pipeline {
             steps {
                 sh '''
                     set -eu
-                    docker compose -p "$COMPOSE_TEST" up -d --no-build --wait
+                    docker compose -p "$COMPOSE_TEST" up -d --no-build --wait user-service product-service order-service nginx
                     for path in users products orders; do
                         echo "GET /api/$path"
                         docker compose -p "$COMPOSE_TEST" exec -T nginx wget -q -O - "http://127.0.0.1/api/$path"
@@ -159,10 +159,10 @@ pipeline {
                         SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=15"
                         TARGET="$EC2_USER@$EC2_HOST"
 
-                        ssh $SSH_OPTS "$TARGET" "mkdir -p $REMOTE_DIR/nginx"
+                        ssh $SSH_OPTS "$TARGET" "mkdir -p $REMOTE_DIR/nginx $REMOTE_DIR/monitoring"
                         scp $SSH_OPTS docker-compose.yml "$TARGET:$REMOTE_DIR/docker-compose.yml"
                         scp $SSH_OPTS nginx/default.conf "$TARGET:$REMOTE_DIR/nginx/default.conf"
-
+                        scp $SSH_OPTS monitoring/prometheus.yml "$TARGET:$REMOTE_DIR/monitoring/prometheus.yml"
                         # The EC2 host pulls from ECR with its IAM instance role; no keys are copied.
                         ssh $SSH_OPTS "$TARGET" \
                             "REMOTE_DIR=$REMOTE_DIR AWS_REGION=$AWS_REGION REGISTRY_HOST=$REGISTRY_HOST REGISTRY=$REGISTRY IMAGE_TAG=$IMAGE_TAG APP_PORT=$APP_PORT bash -s" <<'REMOTE'
